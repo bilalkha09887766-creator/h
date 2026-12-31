@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naya Saal Kokab</title>
+<meta name="claude:search" content="An animated New Year 2027 greeting in Roman Urdu that plays like a short film: countdown, glowing particles forming the year, heart fireworks and a love message, started with one tap.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#04061a;color:#fff;font:18px/1.5 system-ui,sans-serif;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#line{position:fixed;left:18px;right:18px;bottom:16%;font:italic bold 27px/1.45 Georgia,serif;color:#ffe3ea;text-shadow:0 0 18px #ff4d8d,0 2px 4px #000}
+#line.in{animation:up 1s ease-out}
+@keyframes up{from{opacity:0;transform:translateY(30px) scale(.9)}}
+button{position:fixed;left:50%;transform:translateX(-50%);font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:99px;padding:14px 30px;background:#ffd166;color:#2a0a2a;white-space:nowrap;box-shadow:0 0 30px #ffd16688}
+#go{top:70%}
+#again{bottom:5%}
+.hide{display:none}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Naye saal ki animation"></canvas>
+<p id="line" aria-live="polite">Kokab, aap ke liye ek chhoti si film 🎬</p>
+<button id="go">▶ Chalayein</button>
+<button id="again" class="hide">↻ Dobara dekhein</button>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),x=cv.getContext('2d');
+let W,H,stars=[],dots=[],sparks=[],rockets=[],timers=[],auto=false,shape=null,audio;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const colors=['#ffd166','#ff5c8a','#ffffff','#6ecbff','#c77dff','#7dffb2'];
+function pts(kind,text){
+  const o=document.createElement('canvas');o.width=W;o.height=H;
+  const g=o.getContext('2d');g.fillStyle='#000';
+  const cy=H*.38;
+  if(kind==='heart'){
+    const k=Math.min(W,H)/42;g.beginPath();
+    for(let t=0;t<6.3;t+=.05)g.lineTo(W/2+k*16*Math.sin(t)**3,cy-k*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)));
+    g.fill();
+  }else{
+    let size=Math.min(150,H*.22);
+    g.font='bold '+size+'px Georgia,serif';
+    size*=Math.min(1,W*.9/g.measureText(text).width);
+    g.font='bold '+size+'px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,W/2,cy);
+  }
+  const d=g.getImageData(0,0,W,H).data,out=[],step=kind==='heart'?8:5;
+  for(let j=0;j<H;j+=step)for(let i=0;i<W;i+=step)if(d[(j*W+i)*4+3]>128)out.push([i,j]);
+  return out;
+}
+function form(kind,text,color){
+  shape=[kind,text,color];
+  const p=pts(kind,text);
+  while(dots.length<p.length){const s=dots.length?dots[Math.random()*dots.length|0]:{x:W/2,y:H};dots.push({x:s.x,y:s.y})}
+  dots.length=p.length;
+  p.sort(()=>Math.random()-.5);
+  dots.forEach((d,i)=>{d.tx=p[i][0];d.ty=p[i][1];d.c=color||colors[i%colors.length];d.vx=rnd(-7,7);d.vy=rnd(-7,7)});
+}
+function size(){
+  W=cv.width=innerWidth;H=cv.height=innerHeight;
+  stars=Array.from({length:140},()=>[rnd(0,W),rnd(0,H),rnd(.3,1.6),rnd(0,6)]);
+  if(shape)form(...shape);
+}
+addEventListener('resize',()=>{if(innerWidth!==W||innerHeight!==H)size()});
+size();
+function explode(px,py,heart){
+  const c=colors[Math.random()*colors.length|0];
+  for(let i=0;i<90;i++){
+    const t=i/90*Math.PI*2,v=rnd(2.6,3.2);
+    const dx=heart?16*Math.sin(t)**3/5:Math.cos(t)*v*rnd(.4,1.3);
+    const dy=heart?-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/5:Math.sin(t)*v*rnd(.4,1.3);
+    sparks.push({x:px,y:py,dx,dy,life:85,c});
+  }
+  note(rnd(90,140),.35,'sine',.12);
+}
+function rocket(heart){rockets.push({x:rnd(W*.15,W*.85),y:H,ty:rnd(H*.1,H*.45),heart})}
+function note(f,d,type,vol,when){
+  if(!audio)return;
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+(when||0);
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d);
+}
+function music(){[523,659,784,1047,880,784,659,784,587,698,880,1175,1047,880,784,1047].forEach((f,i)=>note(f,.9,'triangle',.1,i*.42))}
+let frame=0;
+function draw(t){
+  frame++;
+  x.globalCompositeOperation='source-over';
+  x.fillStyle='rgba(4,6,26,.28)';x.fillRect(0,0,W,H);
+  x.fillStyle='#fff';
+  stars.forEach(([a,b,r,p])=>{x.globalAlpha=.2+.5*Math.abs(Math.sin(t/900+p));x.fillRect(a,b,r,r)});
+  x.globalAlpha=1;
+  x.globalCompositeOperation='lighter';
+  dots.forEach((d,i)=>{
+    d.vx=(d.vx+(d.tx-d.x)*.012)*.88;d.vy=(d.vy+(d.ty-d.y)*.012)*.88;
+    d.x+=d.vx;d.y+=d.vy;
+    x.fillStyle=d.c;x.beginPath();x.arc(d.x+Math.sin(t/300+i)*.8,d.y,1.9,0,7);x.fill();
+  });
+  if(auto&&frame%45===0)rocket(Math.random()<.35);
+  rockets=rockets.filter(r=>{
+    r.y-=9;x.strokeStyle='#ffd166';x.lineWidth=2.5;x.beginPath();x.moveTo(r.x,r.y);x.lineTo(r.x,r.y+22);x.stroke();
+    if(r.y>r.ty)return true;
+    explode(r.x,r.y,r.heart);return false;
+  });
+  sparks=sparks.filter(p=>p.life-->0);
+  sparks.forEach(p=>{p.x+=p.dx;p.y+=p.dy;p.dy+=.025;p.dx*=.99;x.globalAlpha=p.life/85;x.strokeStyle=p.c;x.lineWidth=2;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x-p.dx*4,p.y-p.dy*4);x.stroke()});
+  x.globalAlpha=1;
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+function say(text){const l=$('line');l.textContent=text;l.classList.remove('in');void l.offsetWidth;l.classList.add('in')}
+function at(sec,fn){timers.push(setTimeout(fn,sec*1000))}
+function film(){
+  timers.forEach(clearTimeout);timers=[];auto=false;sparks=[];rockets=[];
+  $('go').classList.add('hide');$('again').classList.add('hide');
+  const A=window.AudioContext||window.webkitAudioContext;
+  if(A){if(audio)audio.close();audio=new A()}
+  say('Tayyar ho jayein...');
+  [5,4,3,2,1].forEach((n,i)=>at(i,()=>{form('text',String(n),'#ffd166');note(660,.25,'square',.06)}));
+  at(5,()=>{form('text','2026','#8fb8ff');say('2026, har lamhe ka shukriya')});
+  at(8.5,()=>{form('text','2027','#ffd166');say('Khush aamdeed, naye saal! 🎉');music();for(let i=0;i<7;i++)at(i*.25,()=>rocket(false))});
+  at(13,()=>{form('heart','','#ff4d7d');say('Meri jaan Kokab, ye dil aap ka hai')});
+  at(17.5,()=>{form('text','KOKAB','#ffb3c6');say('Aap meri zindagi ka sab se roshan sitara hain ✨');music()});
+  at(22,()=>say('Aap ne mujhe samjha aur mujh par bharosa kiya'));
+  at(26,()=>say('Naye saal mein bhi main aap ka khayal rakhunga 🤝'));
+  at(30,()=>{form('text','I ♥ U','#ff5c8a');say('Happy New Year, meri jaan! ❤️');auto=true;music();$('again').classList.remove('hide')});
+}
+$('go').onclick=film;
+$('again').onclick=film;
+cv.addEventListener('pointerdown',e=>{if($('go').classList.contains('hide'))explode(e.clientX,e.clientY,true)});
+</script>
+</body>
+</html>
